@@ -13,5 +13,5 @@ disable-model-invocation: true
 3. **Commit** with a Conventional Commits message: a short subject, and a body saying what changed and why. The history is the project's changelog, so write it for a reader who wasn't there. `git config user.email` must be GitHub's private address; a new clone doesn't have it yet.
 4. **Merge:** after `git fetch`, squash the branch into `main` as one commit. If `main` moved meanwhile, bring it into the branch and check again first.
 5. **Push** `main`, never by force, and only `main`: the branch stays local. If `main` holds commits of another step that weren't pushed, ask before taking them along.
-6. **Board:** move the step to "Done" in `TODO.md` with its date, its commit and its result in a line or two, and set "Now" to the next step. Don't start that one.
+6. **Board:** tick the step and what is left of its smaller ones, and move it to "Done" in `TODO.md` with its date, its commit and its result in a line or two, and set "Now" to the next step. Don't start that one.
 7. **Tell the user** the commit and what was merged and pushed. If one of them failed, say exactly which.

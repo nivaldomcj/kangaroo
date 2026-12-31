@@ -1,0 +1,25 @@
+# What Kangaroo's libraries may be: https://embarkstudios.github.io/cargo-deny/
+
+[graph]
+# The two systems it runs on. Libraries for Linux alone never reach a build.
+targets = ["aarch64-apple-darwin", "x86_64-pc-windows-msvc"]
+
+[advisories]
+yanked = "deny"
+# Also in the libraries that others bring along: they hold most of the unsafe
+# code that Kangaroo runs.
+unsound = "all"
+# Only the libraries chosen here; what those use is for their authors to mend.
+unmaintained = "workspace"
+
+[licenses]
+# Permissive ones only, so that nothing under the GPL gets in.
+allow = ["Apache-2.0", "MIT", "Unicode-3.0"]
+
+[bans]
+# Two versions of a library side by side are the libraries' matter.
+multiple-versions = "allow"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

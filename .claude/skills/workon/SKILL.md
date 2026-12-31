@@ -27,11 +27,11 @@ A step that holds more than one result that can be tried by itself is split befo
 2. **Branch** from `main` as `task/<number>-<slug>`, unless the work already has a branch. The smaller steps share the branch of their step.
 3. **Build it**, no more than the step needs. Ideas on the way go under "Maybe later", one line each. Logic without hardware gets a test, such as the bytes of a packet.
 4. **Check:** run `scripts/check.sh` and read its output. "NOT RUN" is reported to the user, not passed over.
-5. **Mark** a smaller step "built" on its line, with its result and what later ones need to know. It is done only with the whole step. If it was the last one, go on to the close. If the user named the whole step, go on with the next one. Otherwise tell the user the result and stop.
+5. **Tick** a smaller step (`[x]`) as soon as what its line names as "done when" is proven, and write its date, its result and what later ones need to know there. If a part of that is still missing, leave it open and say on the line what is missing. The step itself stays open until `wrapup`: it is done only when it is reviewed and the user has seen it. If it was the last one, go on to the close. If the user named the whole step, go on with the next one. Otherwise tell the user the result and stop.
 
 ## Close
 
-When the last smaller step is built, or at once for a step without any:
+When only the close is left, or at once for a step without any:
 
 1. **Review:** at least one round of the `review` skill on the whole change, then its fixes, then `scripts/check.sh` again.
 2. **Hand over:** under "Now", write that the step is in the tree and what the user has to look at. Tell the user what to run, what to expect, what the review found, and what wasn't tested, the other computer above all.

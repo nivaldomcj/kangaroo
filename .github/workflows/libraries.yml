@@ -1,0 +1,24 @@
+# Licences, sources and known flaws of the libraries, whenever they change.
+name: Libraries
+
+on:
+  push:
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - deny.toml
+      - .github/workflows/libraries.yml
+
+permissions:
+  contents: read
+
+jobs:
+  libraries:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@v2
