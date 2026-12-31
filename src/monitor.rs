@@ -23,7 +23,7 @@ const ADDRESS: u8 = 0x6E;
 /// Source address, length, "set", LG's code, the value in two bytes, checksum.
 type Packet = [u8; 7];
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Input {
     Hdmi1,
     Hdmi2,

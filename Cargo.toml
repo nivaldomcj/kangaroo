@@ -8,6 +8,7 @@ repository = "https://github.com/nivaldomcj/kangaroo"
 publish = false
 
 [dependencies]
+global-hotkey = "0.11.0"
 png = "0.18.1"
 tao = { version = "0.38.1", default-features = false }
 tray-icon = { version = "0.29.0", default-features = false }
