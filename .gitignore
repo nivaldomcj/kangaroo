@@ -5,6 +5,7 @@
 TODO.md
 AGENTS.local.md
 CLAUDE.local.md
+.local/
 .claude/settings.local.json
 
 # Host metadata

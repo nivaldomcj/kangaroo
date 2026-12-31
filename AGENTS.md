@@ -2,13 +2,13 @@
 
 Small desk tools in the system tray, for its owner's two computers: a MacBook with Apple silicon and a Windows 11 laptop with an NVIDIA chip, which share one LG monitor. The first tool switches the monitor between them with a shortcut. The repository is public as a showcase; the program supports this desk and isn't meant to become generic.
 
-Before any work, read `TODO.md` (the board) and `AGENTS.local.md` (notes about the machines). Both are local and never committed; a clone without them doesn't need them.
+Before any work, read `TODO.md` (the board) and `AGENTS.local.md` (notes about the machines). Both are local and never committed; a clone without them doesn't need them. An agent that reviews a change reads neither, and opens nothing in `.local/`: what it reads may leave this computer.
 
 ## Work
 
 - `TODO.md` is the only board: no issues, and no pull requests just to keep track. Steps keep their numbers.
 - One small step at a time. The user names the next one; never start one unasked, and don't add what the step doesn't need.
-- A step is done when `scripts/check.sh` passes, new behaviour has tests where it can have them, and the user has seen it work.
+- A step is done when `scripts/check.sh` passes, new behaviour has tests where it can have them, at least one round of the `review` skill has read the change and its confirmed findings are fixed, and the user has seen it work.
 - One branch per step (`task/<number>-<slug>`), squash-merged into `main`. Commit, merge and push only when the user says. Commits follow Conventional Commits, with a short body saying what changed and why: they are the changelog, and there is no file for it.
 
 ## The monitor
@@ -35,7 +35,8 @@ Before any work, read `TODO.md` (the board) and `AGENTS.local.md` (notes about t
 
 In `.claude/skills/`; an agent without skills reads their `SKILL.md` when a task matches.
 
-- `workon`: one step of the board, from its number to a change ready for the user.
+- `workon`: one step of the board, from its number to a change ready for the user; with `--split` it only splits the step.
+- `review`: other eyes on a change, Codex, Kimi and a Claude sub-agent at once, each finding verified before it is fixed.
 - `wrapup`: the end of that step, when the user types `/wrapup`: commit, squash merge into `main`, push and board. An agent never starts it.
 - `avoiding-unsafe-rust`: from Google, unchanged. Use it before writing or changing `unsafe` code, such as the calls to macOS and to NVIDIA's library. It names a companion skill, `unsafe-rust-review`, which isn't installed here.
 
