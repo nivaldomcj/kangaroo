@@ -1,0 +1,8 @@
+[global]
+# Markdown is never hard-wrapped: one paragraph per line.
+disable = ["MD013"]
+# Taken over from Google unchanged, so it keeps its own form.
+exclude = [
+  ".claude/skills/avoiding-unsafe-rust/SKILL.md",
+  ".claude/skills/avoiding-unsafe-rust/LICENSE.md",
+]
