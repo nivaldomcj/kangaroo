@@ -1,0 +1,11 @@
+# Build output
+/target
+
+# Local-only: the progress board and machine notes
+TODO.md
+AGENTS.local.md
+CLAUDE.local.md
+.claude/settings.local.json
+
+# Host metadata
+.DS_Store

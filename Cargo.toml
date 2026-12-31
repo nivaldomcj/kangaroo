@@ -1,0 +1,27 @@
+[package]
+name = "kangaroo"
+version = "0.1.0"
+description = "Small desk tools in the system tray"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/nivaldomcj/kangaroo"
+publish = false
+
+[dependencies]
+png = "0.18.1"
+tao = { version = "0.38.1", default-features = false }
+tray-icon = { version = "0.29.0", default-features = false }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "warn"
+
+[lints.clippy]
+# Kangaroo talks to the system in unsafe code, so each block has to say why it
+# is sound.
+undocumented_unsafe_blocks = "warn"
+
+[profile.release]
+codegen-units = 1
+lto = true
+panic = "abort"
+strip = true
