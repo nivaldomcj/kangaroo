@@ -3,6 +3,7 @@
 // Without this, Windows opens a console window beside the tray icon.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod monitor;
 mod tray;
 
 use std::sync::Arc;
@@ -10,6 +11,8 @@ use std::sync::Arc;
 use tao::event::{Event, StartCause};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tray_icon::menu::MenuEvent;
+
+use monitor::Input;
 
 fn main() {
     #[allow(unused_mut)] // Only macOS changes it.
@@ -38,12 +41,24 @@ fn main() {
             Event::NewEvents(StartCause::Init) => {
                 tray = Some(tray::build().expect("the tray icon can't be created"));
             }
-            Event::UserEvent(click) if click.id == tray::QUIT => {
-                // Windows leaves a dead icon behind unless it is removed first.
-                tray.take();
-                *control_flow = ControlFlow::Exit;
-            }
+            Event::UserEvent(click) => match click.id.as_ref() {
+                tray::HDMI_1 => switch_to(Input::Hdmi1),
+                tray::HDMI_2 => switch_to(Input::Hdmi2),
+                tray::QUIT => {
+                    // Windows leaves a dead icon behind unless it is removed first.
+                    tray.take();
+                    *control_flow = ControlFlow::Exit;
+                }
+                _ => {}
+            },
             _ => {}
         }
     });
+}
+
+fn switch_to(input: Input) {
+    match monitor::switch_to(input) {
+        Ok(()) => eprintln!("{input}: sent to the monitor"),
+        Err(error) => eprintln!("{input}: not sent, {error}"),
+    }
 }

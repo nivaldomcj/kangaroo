@@ -3,10 +3,12 @@
 use std::error::Error;
 use std::io::Cursor;
 
-use tray_icon::menu::{Menu, MenuItem};
+use tray_icon::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
-/// The id of the menu item that ends Kangaroo.
+// The ids of the menu items.
+pub const HDMI_1: &str = "hdmi-1";
+pub const HDMI_2: &str = "hdmi-2";
 pub const QUIT: &str = "quit";
 
 #[cfg(target_os = "macos")]
@@ -15,7 +17,12 @@ const ICON: &[u8] = include_bytes!("../assets/icons/tray-macos.png");
 const ICON: &[u8] = include_bytes!("../assets/icons/tray-windows.png");
 
 pub fn build() -> Result<TrayIcon, Box<dyn Error>> {
-    let menu = Menu::with_items(&[&MenuItem::with_id(QUIT, "Quit", true, None)])?;
+    let menu = Menu::with_items(&[
+        &MenuItem::with_id(HDMI_1, "Switch to HDMI 1", true, None),
+        &MenuItem::with_id(HDMI_2, "Switch to HDMI 2", true, None),
+        &PredefinedMenuItem::separator(),
+        &MenuItem::with_id(QUIT, "Quit", true, None),
+    ])?;
     let (rgba, width, height) = decode(ICON)?;
     let icon = Icon::from_rgba(rgba, width, height)?;
 
