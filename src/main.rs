@@ -12,6 +12,7 @@ mod tray;
 
 use std::fs::TryLockError;
 use std::sync::Arc;
+use std::time::Instant;
 
 use global_hotkey::GlobalHotKeyEvent;
 use tao::event::{Event, StartCause};
@@ -20,12 +21,15 @@ use tray_icon::TrayIconEvent;
 use tray_icon::menu::{CheckMenuItem, MenuEvent};
 
 use monitor::Input;
+use shortcuts::{Requests, Way};
 
 /// What the user does, on its way into the event loop.
 enum Action {
     /// The pointer reaches the icon, so the menu may open next.
     Approach,
     Click(MenuEvent),
+    /// The taskbar may have another colour now.
+    Repaint,
     Shortcut(GlobalHotKeyEvent),
 }
 
@@ -73,26 +77,36 @@ fn main() {
         }
     }));
     let proxy = event_loop.create_proxy();
+    tray::watch(move || {
+        let _ = proxy.send_event(Action::Repaint);
+    });
+    let proxy = event_loop.create_proxy();
     GlobalHotKeyEvent::set_event_handler(Some(move |event| {
         let _ = proxy.send_event(Action::Shortcut(event));
     }));
 
     let mut tray = None;
     let mut shortcuts = None;
+    let mut requests = Requests::default();
     event_loop.run(move |event, _, control_flow| {
         *control_flow = ControlFlow::Wait;
         match event {
             // macOS wants the icon created once the loop is running, and both
             // systems want the shortcuts on the loop's thread.
             Event::NewEvents(StartCause::Init) => {
-                let built = tray::build().expect("the tray icon can't be created");
+                let working = match shortcuts::register() {
+                    Ok((manager, working)) => {
+                        shortcuts = Some(manager);
+                        working
+                    }
+                    Err(error) => {
+                        log::line(format_args!("the shortcuts don't work, {error}"));
+                        Vec::new()
+                    }
+                };
+                let built = tray::build(&working).expect("the tray icon can't be created");
                 show_login(&built.login);
                 tray = Some(built);
-                shortcuts = shortcuts::register()
-                    .inspect_err(|error| {
-                        log::line(format_args!("the shortcuts don't work, {error}"))
-                    })
-                    .ok();
             }
             // The user may have changed it in the system meanwhile.
             Event::UserEvent(Action::Approach) => {
@@ -101,8 +115,8 @@ fn main() {
                 }
             }
             Event::UserEvent(Action::Click(click)) => match click.id.as_ref() {
-                tray::HDMI_1 => switch_to(Input::Hdmi1),
-                tray::HDMI_2 => switch_to(Input::Hdmi2),
+                tray::HDMI_1 => switch_to(Input::Hdmi1, Way::Menu, &mut requests),
+                tray::HDMI_2 => switch_to(Input::Hdmi2, Way::Menu, &mut requests),
                 tray::LOGIN => {
                     if let Some(tray) = &tray {
                         set_login(&tray.login);
@@ -116,9 +130,14 @@ fn main() {
                 }
                 _ => {}
             },
+            Event::UserEvent(Action::Repaint) => {
+                if let Some(Err(error)) = tray.as_ref().map(tray::Tray::repaint) {
+                    log::line(format_args!("the icon can't be painted, {error}"));
+                }
+            }
             Event::UserEvent(Action::Shortcut(event)) => {
                 if let Some(input) = shortcuts::requested(event) {
-                    switch_to(input);
+                    switch_to(input, Way::Shortcut, &mut requests);
                 }
             }
             // Also when the computer is shut down. If this line is missing before
@@ -129,11 +148,18 @@ fn main() {
     });
 }
 
-fn switch_to(input: Input) {
+fn switch_to(input: Input, way: Way, requests: &mut Requests) {
+    if requests.is_echo(input, way, Instant::now()) {
+        log::line(format_args!(
+            "{input}: one press counted twice, so not sent again"
+        ));
+        return;
+    }
     match monitor::switch_to(input) {
         Ok(()) => log::line(format_args!("{input}: sent to the monitor")),
         Err(error) => log::line(format_args!("{input}: not sent, {error}")),
     }
+    requests.done(input, way, Instant::now());
 }
 
 /// Does what the checkbox shows after the click, then shows what came of it.

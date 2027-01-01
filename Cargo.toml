@@ -21,7 +21,7 @@ objc2-service-management = { version = "0.3.2", default-features = false, featur
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.6.1"
-windows-sys = { version = "0.61.2", features = ["Win32_System_LibraryLoader"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Registry"] }
 
 [target.'cfg(windows)'.build-dependencies]
 winresource = "0.1"
@@ -48,6 +48,8 @@ publisher = "Nivaldo"
 copyright = "Copyright (c) 2026 Nivaldo"
 category = "Utility"
 icons = ["assets/icons/app-macos.icns", "assets/icons/app-windows.ico"]
+# The icon for light and dark mode, which scripts/setup.sh makes on macOS only.
+resources = ["target/icon/Assets.car"]
 before-packaging-command = "cargo build --release --locked"
 out-dir = "target/setup"
 binaries-dir = "target/release"
@@ -55,6 +57,8 @@ binaries-dir = "target/release"
 [package.metadata.packager.macos]
 # In the menu bar only: no Dock icon, not even while it starts.
 background-app = true
+# Names the icon in there.
+info-plist-path = "target/icon/Info.plist"
 minimum-system-version = "13.0"
 # Signed without an account, only so that macOS runs it.
 signing-identity = "-"

@@ -1,9 +1,10 @@
 //! The keyboard shortcuts, which work in every program.
 //!
-//! The menu doesn't show them: as shortcuts of the menu too, they could count
-//! twice while it is open, and the monitor would get two writes.
+//! They are shortcuts of the menu too, so that the system shows them there. On
+//! macOS one press can then count twice while the menu is open: see [`Requests`].
 
 use std::error::Error;
+use std::time::{Duration, Instant};
 
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
@@ -21,7 +22,7 @@ const MODIFIERS: Modifiers = Modifiers::CONTROL.union(Modifiers::ALT);
 
 const INPUTS: [Input; 2] = [Input::Hdmi1, Input::Hdmi2];
 
-fn shortcut(input: Input) -> HotKey {
+pub fn shortcut(input: Input) -> HotKey {
     let key = match input {
         Input::Hdmi1 => Code::Digit1,
         Input::Hdmi2 => Code::Digit2,
@@ -29,16 +30,18 @@ fn shortcut(input: Input) -> HotKey {
     HotKey::new(Some(MODIFIERS), key)
 }
 
-/// Takes the shortcuts, until the result is dropped. If another program has one
-/// of them, the other one and the menu still work.
-pub fn register() -> Result<GlobalHotKeyManager, Box<dyn Error>> {
+/// Takes the shortcuts, until the manager is dropped, and tells which it got. If
+/// another program has one of them, the other one and the menu still work.
+pub fn register() -> Result<(GlobalHotKeyManager, Vec<Input>), Box<dyn Error>> {
     let manager = GlobalHotKeyManager::new()?;
+    let mut working = Vec::new();
     for input in INPUTS {
-        if let Err(error) = manager.register(shortcut(input)) {
-            log::line(format_args!("{input}: its shortcut doesn't work, {error}"));
+        match manager.register(shortcut(input)) {
+            Ok(()) => working.push(input),
+            Err(error) => log::line(format_args!("{input}: its shortcut doesn't work, {error}")),
         }
     }
-    Ok(manager)
+    Ok((manager, working))
 }
 
 /// The input that was asked for. Letting the keys go is an event too, but asks
@@ -47,6 +50,37 @@ pub fn requested(event: GlobalHotKeyEvent) -> Option<Input> {
     INPUTS
         .into_iter()
         .find(|input| event.state == HotKeyState::Pressed && event.id == shortcut(*input).id())
+}
+
+/// The ways to ask for an input.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Way {
+    Menu,
+    Shortcut,
+}
+
+/// Tells a new request from the echo of the last one, because the monitor must get
+/// one write for each.
+#[derive(Default)]
+pub struct Requests {
+    last: Option<(Input, Way, Instant)>,
+}
+
+impl Requests {
+    /// Long enough for an echo, and too short to change one's mind.
+    const ECHO: Duration = Duration::from_secs(1);
+
+    /// An echo comes the other way: the same way twice is somebody who asks again.
+    pub fn is_echo(&self, input: Input, way: Way, now: Instant) -> bool {
+        self.last.is_some_and(|(last, last_way, then)| {
+            last == input && last_way != way && now.duration_since(then) < Self::ECHO
+        })
+    }
+
+    /// To be told after the write: while that takes its time, an echo waits.
+    pub fn done(&mut self, input: Input, way: Way, now: Instant) {
+        self.last = Some((input, way, now));
+    }
 }
 
 #[cfg(test)]
@@ -79,5 +113,23 @@ mod tests {
             state: HotKeyState::Pressed,
         };
         assert_eq!(requested(unknown), None);
+    }
+    #[test]
+    fn one_press_asks_only_once() {
+        use Way::{Menu, Shortcut};
+
+        let start = Instant::now();
+        let at = |milliseconds| start + Duration::from_millis(milliseconds);
+        for (way, other) in [(Menu, Shortcut), (Shortcut, Menu)] {
+            let mut requests = Requests::default();
+            assert!(!requests.is_echo(Input::Hdmi1, way, start));
+            requests.done(Input::Hdmi1, way, start);
+            assert!(requests.is_echo(Input::Hdmi1, other, start));
+            assert!(requests.is_echo(Input::Hdmi1, other, at(999)));
+            assert!(!requests.is_echo(Input::Hdmi1, other, at(1000)));
+            // Pressed again on purpose, such as after a failure.
+            assert!(!requests.is_echo(Input::Hdmi1, way, at(1)));
+            assert!(!requests.is_echo(Input::Hdmi2, other, at(1)));
+        }
     }
 }
