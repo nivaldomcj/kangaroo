@@ -6,3 +6,11 @@ exclude = [
   ".claude/skills/avoiding-unsafe-rust/SKILL.md",
   ".claude/skills/avoiding-unsafe-rust/LICENSE.md",
 ]
+
+[MD033]
+# Markdown can't center, nor let a picture follow the reader's light or dark mode.
+allowed-elements = ["div", "picture", "source", "img"]
+
+[per-file-ignores]
+# It begins with what centers its title.
+"README.md" = ["MD041"]
