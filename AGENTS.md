@@ -24,7 +24,7 @@ Before any work, read `TODO.md` (the board) and `AGENTS.local.md` (notes about t
 - What differs between macOS and Windows stays in modules of its own. Both must pass clippy, whichever computer the change was made on.
 - `rustfmt` formats, and warnings are errors. Every `unsafe` block says in a `SAFETY:` comment why it is sound.
 - Comments are full sentences and say why, not what.
-- A failure is logged with its reason, never swallowed.
+- A failure is logged with its reason, never swallowed: `log::line`, because a program started normally has no terminal.
 
 ## Public repository
 

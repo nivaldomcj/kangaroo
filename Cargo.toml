@@ -9,6 +9,7 @@ publish = false
 
 [dependencies]
 global-hotkey = "0.11.0"
+jiff = { version = "1.1.1", default-features = false, features = ["std", "tz-system", "tzdb-bundle-platform", "tzdb-zoneinfo"] }
 png = "0.18.1"
 tao = { version = "0.38.1", default-features = false }
 tray-icon = { version = "0.29.0", default-features = false }
@@ -16,9 +17,14 @@ tray-icon = { version = "0.29.0", default-features = false }
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFString"] }
 objc2-io-kit = { version = "0.3.2", default-features = false, features = ["std", "libc"] }
+objc2-service-management = { version = "0.3.2", default-features = false, features = ["std", "objc2", "objc2-foundation", "SMAppService"] }
 
 [target.'cfg(windows)'.dependencies]
+windows-registry = "0.6.1"
 windows-sys = { version = "0.61.2", features = ["Win32_System_LibraryLoader"] }
+
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
 
 [lints.rust]
 unsafe_op_in_unsafe_fn = "warn"
@@ -33,3 +39,41 @@ codegen-units = 1
 lto = true
 panic = "abort"
 strip = true
+
+# The setup for each system, made by scripts/setup.sh with cargo-packager.
+[package.metadata.packager]
+product-name = "Kangaroo"
+identifier = "com.nivaldomcj.kangaroo"
+publisher = "Nivaldo"
+copyright = "Copyright (c) 2026 Nivaldo"
+category = "Utility"
+icons = ["assets/icons/app-macos.icns", "assets/icons/app-windows.ico"]
+before-packaging-command = "cargo build --release --locked"
+out-dir = "target/setup"
+binaries-dir = "target/release"
+
+[package.metadata.packager.macos]
+# In the menu bar only: no Dock icon, not even while it starts.
+background-app = true
+minimum-system-version = "13.0"
+# Signed without an account, only so that macOS runs it.
+signing-identity = "-"
+
+[package.metadata.packager.nsis]
+# For one user, without admin rights.
+installer-mode = "currentUser"
+installer-icon = "assets/icons/app-windows.ico"
+# The uninstaller offers to delete the log too, which lies in there.
+appdata-paths = ['$LOCALAPPDATA\Kangaroo']
+# It would leave "Start at login" behind. An update may run the uninstaller of the
+# older version, with /P, and then the entry has to stay.
+preinstall-section = '''
+Function un.onUninstSuccess
+  ClearErrors
+  ${GetOptions} $CMDLINE "/P" $R0
+  ${If} ${Errors}
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Kangaroo"
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Kangaroo"
+  ${EndIf}
+FunctionEnd
+'''

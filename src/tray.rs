@@ -3,12 +3,13 @@
 use std::error::Error;
 use std::io::Cursor;
 
-use tray_icon::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tray_icon::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 // The ids of the menu items.
 pub const HDMI_1: &str = "hdmi-1";
 pub const HDMI_2: &str = "hdmi-2";
+pub const LOGIN: &str = "login";
 pub const QUIT: &str = "quit";
 
 #[cfg(target_os = "macos")]
@@ -16,11 +17,19 @@ const ICON: &[u8] = include_bytes!("../assets/icons/tray-macos.png");
 #[cfg(not(target_os = "macos"))]
 const ICON: &[u8] = include_bytes!("../assets/icons/tray-windows.png");
 
-pub fn build() -> Result<TrayIcon, Box<dyn Error>> {
+pub struct Tray {
+    /// The icon is in the tray for as long as this is kept.
+    _icon: TrayIcon,
+    pub login: CheckMenuItem,
+}
+
+pub fn build() -> Result<Tray, Box<dyn Error>> {
+    let login = CheckMenuItem::with_id(LOGIN, "Start at login", true, false, None);
     let menu = Menu::with_items(&[
         &MenuItem::with_id(HDMI_1, "Switch to HDMI 1", true, None),
         &MenuItem::with_id(HDMI_2, "Switch to HDMI 2", true, None),
         &PredefinedMenuItem::separator(),
+        &login,
         &MenuItem::with_id(QUIT, "Quit", true, None),
     ])?;
     let (rgba, width, height) = decode(ICON)?;
@@ -34,7 +43,10 @@ pub fn build() -> Result<TrayIcon, Box<dyn Error>> {
     let tray = tray.with_icon_templated(icon);
     #[cfg(not(target_os = "macos"))]
     let tray = tray.with_icon(icon);
-    Ok(tray.build()?)
+    Ok(Tray {
+        _icon: tray.build()?,
+        login,
+    })
 }
 
 /// The pixels of an 8-bit RGBA PNG, with its width and height.

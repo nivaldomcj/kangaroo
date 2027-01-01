@@ -8,6 +8,7 @@ use std::error::Error;
 use global_hotkey::hotkey::{Code, HotKey, Modifiers};
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 
+use crate::log;
 use crate::monitor::Input;
 
 /// The same two keys on the shared keyboard: the one labelled Alt reaches the
@@ -34,7 +35,7 @@ pub fn register() -> Result<GlobalHotKeyManager, Box<dyn Error>> {
     let manager = GlobalHotKeyManager::new()?;
     for input in INPUTS {
         if let Err(error) = manager.register(shortcut(input)) {
-            eprintln!("{input}: its shortcut doesn't work, {error}");
+            log::line(format_args!("{input}: its shortcut doesn't work, {error}"));
         }
     }
     Ok(manager)
